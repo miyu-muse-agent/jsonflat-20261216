@@ -3,7 +3,6 @@
 // INPUT_DIR / OUTPUT_DIR env vars may override the directories (for testing).
 'use strict';
 const fs = require('fs');
-const path = require('path');
 
 const inDir = process.env.INPUT_DIR || '/input';
 const outDir = process.env.OUTPUT_DIR || '/output';
@@ -19,7 +18,7 @@ const outName = inName.endsWith('.in')
   ? inName.slice(0, -3) + '.out'
   : inName + '.out';
 
-const rows = JSON.parse(fs.readFileSync(path.join(inDir, inName), 'utf8'));
+const rows = JSON.parse(fs.readFileSync(inDir + '/' + inName, 'utf8'));
 
 // --- CSV quoting -------------------------------------------------------------
 // Quote exactly when the field contains , " LF or CR; double inner quotes.
@@ -97,8 +96,13 @@ const perm = new Array(ncols); // provisional -> final
 for (let i = 0; i < ncols; i++) perm[colIndex[sortedNames[i]]] = i;
 
 // --- write output in pieces --------------------------------------------------
-try { fs.mkdirSync(outDir, { recursive: true }); } catch (e) { /* exists */ }
-const fd = fs.openSync(path.join(outDir, outName), 'w');
+let fd;
+try {
+  fd = fs.openSync(outDir + '/' + outName, 'w');
+} catch (e) {
+  fs.mkdirSync(outDir, { recursive: true });
+  fd = fs.openSync(outDir + '/' + outName, 'w');
+}
 let parts = [];
 function flush() {
   if (parts.length !== 0) {
